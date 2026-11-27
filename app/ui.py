@@ -260,7 +260,15 @@ with st.sidebar:
     mod = st.radio("Stare inițială", ["Preset", "Aleatoare"], horizontal=True)
     densitate = st.slider("Densitate (pentru aleatoare)", 0.0, 1.0, 0.3)
     seed = st.number_input("Seed", 0, 99999, 42)
-    st.session_state.pastreaza = st.checkbox("Salvează generațiile intermediare", value=True)
+    st.session_state.pastreaza = st.checkbox(
+        "Salvează istoricul generațiilor",
+        value=True,
+        help=(
+            "Dacă este debifată, aplicația păstrează și salvează "
+            "doar generația curentă, reducând memoria utilizată "
+            "și dimensiunea fișierelor JSON"
+        )
+    )
 
     #adaugat functie valideaza_configurare pt verificarea datelor(validarea)
     if st.button("Generează starea inițială", type="primary", use_container_width=True):
@@ -386,6 +394,11 @@ if AUTOMATE[s.automat]["dim"] == 2 and stare.shape[0] <= 40 and stare.shape[1] <
 
 # ---------- Salvare / încărcare ----------
 st.subheader("4. Salvare și încărcare")
+if not s.pastreaza:
+    st.info(
+        "Se va salva doar ultima generație pentru a reduce "
+        "dimensiunea fișierului"
+    )
 cs, ci = st.columns(2)
 with cs:
     if st.button("💾 Salvează starea curentă", use_container_width=True):

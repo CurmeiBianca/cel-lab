@@ -173,6 +173,29 @@ def avanseaza(n):
             s.gen_start += 1
     s.vizualizat = len(s.istoric) - 1
 
+def mergi_la_generatia_tinta():
+    """
+    Avansează simularea pana la generația cerută de utilizator
+    """
+
+    s = st.session_state
+
+    generatie_curenta = s.gen_start + len(s.istoric) - 1
+    generatie_tinta = s.generatie_tinta
+
+    if generatie_tinta == generatie_curenta:
+        st.info(
+            f"Ești deja la generația {generatie_curenta}"
+        )
+        return 
+
+    if generatie_tinta < generatie_curenta:
+        st.warning(
+            "Nu se poate reveni la o generație anterioară"
+        )
+        return
+
+    avanseaza(generatie_tinta - generatie_curenta)
 
 def incarca_in_aplicatie():
     """Rulează la click pe 'Încarcă', înainte de redesenarea paginii."""
@@ -257,14 +280,33 @@ s = st.session_state
 
 # ---------- Controale de simulare ----------
 st.subheader("3. Simulare")
-c1, c2, c3 = st.columns([1, 2, 1])
+c1, c2, c3, c4 = st.columns([1, 2, 2, 1])
 c1.button("Pas următor ▶", on_click=avanseaza, args=(1,), use_container_width=True)
 with c2:
     n_gen = st.number_input("Număr de generații N", 1, 1000, 20, label_visibility="collapsed")
     st.button(f"Rulează N generații ⏩", on_click=avanseaza, args=(int(n_gen),),
               use_container_width=True)
-c3.button("Reset ↺", on_click=reseteaza,
-          args=(nume, randuri, coloane, mod, densitate, seed), use_container_width=True)
+with c3:
+
+    st.number_input(
+        "Generația țintă",
+        0,
+        100000,
+        100,
+        key="generatie_tinta"
+    )
+
+    st.button(
+        "Mergi la generație 🎯",
+        on_click=mergi_la_generatia_tinta,
+        use_container_width=True
+    )
+c4.button(
+    "Reset ↺", 
+    on_click=reseteaza,
+    args=(nume, randuri, coloane, mod, densitate, seed), 
+    use_container_width=True
+)
 
 # ---------- Afișare ----------
 col_grila, col_info = st.columns([3, 1])

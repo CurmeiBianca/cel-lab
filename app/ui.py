@@ -280,13 +280,43 @@ s = st.session_state
 
 # ---------- Controale de simulare ----------
 st.subheader("3. Simulare")
-c1, c2, c3, c4 = st.columns([1, 2, 2, 1])
-c1.button("Pas următor ▶", on_click=avanseaza, args=(1,), use_container_width=True)
+
+c1, c2 = st.columns(2)
+
+with c1:
+    st.button(
+        "Pas următor ▶",
+        on_click=avanseaza,
+        args=(1,),
+        use_container_width=True
+    )
+
 with c2:
-    n_gen = st.number_input("Număr de generații N", 1, 1000, 20, label_visibility="collapsed")
-    st.button(f"Rulează N generații ⏩", on_click=avanseaza, args=(int(n_gen),),
-              use_container_width=True)
-with c3:
+    st.button(
+        "Reset ↺",
+        on_click=reseteaza,
+        args=(nume, randuri, coloane, mod, densitate, seed),
+        use_container_width=True
+    )
+
+with st.form("formular_n_generatii"):
+
+    n_gen = st.number_input(
+        "Număr de generații N",
+        1,
+        1000,
+        20
+    )
+
+    ruleaza = st.form_submit_button(
+        "Rulează N generații ⏩",
+        use_container_width=True
+    )
+
+    if ruleaza:
+        avanseaza(int(n_gen))
+
+with st.form("formular_generatie_tinta"):
 
     st.number_input(
         "Generația țintă",
@@ -296,17 +326,13 @@ with c3:
         key="generatie_tinta"
     )
 
-    st.button(
+    trimis = st.form_submit_button(
         "Mergi la generație 🎯",
-        on_click=mergi_la_generatia_tinta,
         use_container_width=True
     )
-c4.button(
-    "Reset ↺", 
-    on_click=reseteaza,
-    args=(nume, randuri, coloane, mod, densitate, seed), 
-    use_container_width=True
-)
+
+    if trimis:
+        mergi_la_generatia_tinta()
 
 # ---------- Afișare ----------
 col_grila, col_info = st.columns([3, 1])

@@ -216,6 +216,17 @@ def incarca_in_aplicatie():
             s.gen_start = date["generatie"]
         s.vizualizat = len(s.istoric) - 1
         s.gen_stabila = None
+
+        if date["istoric"]:
+            st.session_state.mesaj_incarcare = (
+                f"Stare încărcată de la generația {s.gen_start}, "
+                f"cu istoric disponibil."
+            )
+        else:
+            st.session_state.mesaj_incarcare = (
+                f"Stare încărcată de la generația {s.gen_start}, "
+                f"fără istoric salvat"
+            )
     except ValueError as eroare:
         st.error(f"Nu se poate încărca salvarea: {eroare}")
 
@@ -355,6 +366,7 @@ with col_info:
     generatie_afisata = s.gen_start + s.vizualizat
     st.metric("Generația afișată", generatie_afisata)
     st.metric("Generații în memorie", len(s.istoric))
+    st.metric("Prima generație din istoric", s.gen_start)
 
     stare = s.istoric[s.vizualizat]
     st.write("**Celule pe tip:**")
@@ -411,6 +423,8 @@ if AUTOMATE[s.automat]["dim"] == 2 and stare.shape[0] <= 40 and stare.shape[1] <
 
 # ---------- Salvare / încărcare ----------
 st.subheader("4. Salvare și încărcare")
+if "mesaj_incarcare" in st.session_state:
+    st.info(st.session_state.mesaj_incarcare)
 if not s.pastreaza:
     st.info(
         "Se va salva doar ultima generație pentru a reduce "

@@ -35,6 +35,7 @@ if RADACINA not in sys.path:
 from core.world import World          # grila
 from core.automaton import Automaton  # aplicarea regulilor
 from nlp.parser import valideaza_configurare, valideaza_fisier_salvat
+from analysis.cycles import find_cycle
 
 
 # ======================================================================
@@ -363,6 +364,22 @@ with col_info:
     if s.get("gen_stabila") is not None:
         st.success(f"Stare stabilă de la generația {s.gen_stabila}: "
                    "grila nu se mai schimbă.")
+
+    if len(s.istoric) > 1:
+
+        ciclu = find_cycle(
+            s.istoric,
+            start_generation=s.gen_start
+        )
+
+        if ciclu["found"] and ciclu["period"] > 1:
+            st.info(
+                f"Ciclu detectat: început la generația "
+                f"{ciclu['start_generation']}, "
+                f"repetare la generația "
+                f"{ciclu['repeat_generation']}, "
+                f"perioadă {ciclu['period']}"
+            )
 
 with col_grila:
     if AUTOMATE[s.automat]["dim"] == 1:

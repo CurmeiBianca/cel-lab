@@ -92,6 +92,15 @@ def test_03_stare_stabila_si_04_slider():
     submit.click().run()
     verifica_fara_erori(at)
     assert valoare_afisata(at, "Generația afișată") == "110"
+    assert any("generația 107" in m for m in mesaje_verzi(at))
+    assert int(at.session_state.istoric[-1].sum()) == 4
+
+    # (4) sliderul schimbă generația afișată
+    at.slider(key="slider_gen").set_value(50).run()
+    verifica_fara_erori(at)
+    assert valoare_afisata(at, "Generația afișată") == "50"
+    at.slider(key="slider_gen").set_value(0).run()
+    assert valoare_afisata(at, "Generația afișată") == "0"
 
 
 def test_05_fara_generatii_intermediare():

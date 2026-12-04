@@ -11,11 +11,9 @@ Ce face:
   - salvezi starea în JSON și o încarci înapoi (continuă simularea)
 
 Regulile vin din motorul de simulare (core/world.py, core/automaton.py, core/rules.py).
-Salvarea din secțiunea "MOCK" e provizorie și va fi înlocuită
-cu modulul de stocare din data/.
+Salvarea și încărcarea folosesc modulul de stocare din data/storage.py.
 """
 
-import json
 import os
 import sys
 from datetime import datetime
@@ -36,6 +34,7 @@ from core.world import World          # grila
 from core.automaton import Automaton  # aplicarea regulilor
 from nlp.parser import valideaza_configurare, valideaza_fisier_salvat
 from analysis.cycles import find_cycle
+from data.storage import save_simulation, load_simulation  # stocarea JSON
 
 
 # ======================================================================
@@ -117,32 +116,29 @@ def stare_initiala(nume, randuri, coloane, mod, densitate, seed):
 
 
 # ======================================================================
-# 4. MOCK - SALVARE / ÎNCĂRCARE (provizoriu, va fi înlocuit cu modulul din data/)
+# 4. SALVARE / ÎNCĂRCARE - folosește modulul de stocare din data/storage.py
 # ======================================================================
 DOSAR_SALVARI = os.path.join(RADACINA, "data", "saved_states")
 
 
 def salveaza_stare(s):
-    os.makedirs(DOSAR_SALVARI, exist_ok=True)
+    """Salvează generația curentă (și istoricul din memorie) într-un fișier JSON."""
     generatie = s.gen_start + len(s.istoric) - 1
-    date = {
-        "automat": s.automat,
-        "generatie": generatie,
-        "stare": s.istoric[-1].tolist(),
-        "istoric": [x.tolist() for x in s.istoric] if s.pastreaza else None,
-        "gen_start": s.gen_start,
-        "salvat_la": datetime.now().isoformat(timespec="seconds"),
-    }
     nume = s.automat.replace(" ", "_").replace("'", "")
     cale = os.path.join(DOSAR_SALVARI, f"{nume}_gen{generatie}_{datetime.now():%H%M%S}.json")
-    with open(cale, "w", encoding="utf-8") as f:
-        json.dump(date, f)
-    return cale
+    return save_simulation(
+        history=s.istoric,                       # fără generații intermediare: doar ultima
+        start_generation=s.gen_start,
+        automaton=s.automat,
+        rule=REGULI_CORE[s.automat],
+        states=AUTOMATE[s.automat]["stari"],
+        path=cale,
+    )
 
 
 def incarca_stare(cale):
-    with open(cale, encoding="utf-8") as f:
-        return json.load(f)
+    """Citește un fișier salvat (dă ValueError dacă lipsesc câmpurile obligatorii)."""
+    return load_simulation(cale)
 
 
 # ======================================================================
@@ -201,14 +197,14 @@ def mergi_la_generatia_tinta():
 def incarca_in_aplicatie():
     """Rulează la click pe 'Încarcă', înainte de redesenarea paginii."""
     s = st.session_state
-    date = incarca_stare(os.path.join(DOSAR_SALVARI, s.fisier_ales))
 
     #adaugat functie valideaza_fisier_salvat, trece datele citite prin filtru inainte de a le baga in memorie
     try:
+        date = incarca_stare(os.path.join(DOSAR_SALVARI, s.fisier_ales))
         valideaza_fisier_salvat(date)
         s.automat = date["automat"]
         s.nume_automat = date["automat"]     # mută și selectorul din bara laterală
-        if date["istoric"]:
+        if len(date["istoric"]) > 0:
             s.istoric = [np.array(x, dtype=np.int8) for x in date["istoric"]]
             s.gen_start = date["gen_start"]
         else:
@@ -443,3 +439,7 @@ with ci:
                   use_container_width=True)
     else:
         st.caption("Nicio stare salvată încă.")
+
+        # ---------- Experiment AI (Livrabilul 3) ----------
+from app.experiment_tab import render_experiment_section
+render_experiment_section()

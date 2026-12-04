@@ -14,6 +14,7 @@ Ce nu poate verifica robotul: desenul grilei și editarea manuală -> manual.
 import os
 
 import numpy as np
+import pytest
 from streamlit.testing.v1 import AppTest
 
 RADACINA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -170,3 +171,52 @@ def test_10_salvare_si_incarcare():
         assert generatia_curenta(at) == 4
     finally:
         os.remove(os.path.join(DOSAR_SALVARI, fisier_nou))
+
+        # ---------------------------------------------------------------- experiment AI
+CALE_DATASET = os.path.join(RADACINA, "data", "datasets", "cell_activity.csv")
+CALE_MODEL = os.path.join(RADACINA, "data", "datasets", "model.joblib")
+
+
+@pytest.fixture
+def pastreaza_datasetul():
+    """Testele rescriu datasetul și modelul; la final le punem pe cele vechi la loc."""
+    copii = {}
+    for cale in (CALE_DATASET, CALE_MODEL):
+        if os.path.exists(cale):
+            with open(cale, "rb") as f:
+                copii[cale] = f.read()
+    yield
+    for cale in (CALE_DATASET, CALE_MODEL):
+        if cale in copii:
+            with open(cale, "wb") as f:
+                f.write(copii[cale])
+        elif os.path.exists(cale):
+            os.remove(cale)
+
+
+def genereaza_dataset_mic(at):
+    """5 simulări Game of Life de 10x10, câte 5 generații -> 25 de tranziții."""
+    at.number_input(key="exp_nr_sim").set_value(5).run()
+    at.number_input(key="exp_generatii").set_value(5).run()
+    at.number_input(key="exp_randuri").set_value(10).run()
+    at.number_input(key="exp_coloane_game_of_life").set_value(10).run()
+    verifica_fara_erori(at)
+    apasa(at, "Generează dataset")
+
+
+def test_11_experiment_genereaza_dataset(pastreaza_datasetul):
+    at = porneste_aplicatia()
+    genereaza_dataset_mic(at)
+    assert any("Salvat 25 tranziții" in m for m in mesaje_verzi(at))
+    assert valoare_afisata(at, "Exemple") == "25"
+    assert valoare_afisata(at, "Simulări") == "5"
+    assert os.path.exists(CALE_DATASET)
+
+
+def test_12_experiment_antreneaza_modelul(pastreaza_datasetul):
+    at = porneste_aplicatia()
+    genereaza_dataset_mic(at)
+    apasa(at, "Antrenează")
+    assert not at.error, [e.value for e in at.error]
+    assert float(valoare_afisata(at, "MAE")) >= 0
+    assert float(valoare_afisata(at, "RMSE")) >= float(valoare_afisata(at, "MAE"))

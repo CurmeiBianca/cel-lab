@@ -1,5 +1,8 @@
 """Teste pentru secțiunea Experiment AI (app/experiment_tab.py), fără Streamlit."""
 
+from joblib import load
+from sklearn.neural_network import MLPRegressor
+
 from app.experiment_tab import construieste_si_salveaza, genereaza_simulari
 from ai_experiment.model_training import train_model
 
@@ -19,6 +22,11 @@ def test_dataset_si_antrenare(tmp_path):
     simulari = genereaza_simulari("Brian's Brain", 10, 10, 10, 6, seed=2)
     randuri, cale = construieste_si_salveaza(simulari, tmp_path / "ds.csv")
     assert len(randuri) == 10 * 6  # 6 tranziții pe simulare
-    rezultat = train_model(cale)
+    cale_model = tmp_path / "model.joblib"
+    rezultat = train_model(cale, model_path=cale_model)
     assert rezultat["trained"]
     assert rezultat["mae"] >= 0 and rezultat["rmse"] >= rezultat["mae"]
+    assert rezultat["model_type"] == "MLP"
+    assert len(rezultat["y_true"]) == len(rezultat["y_pred"]) == rezultat["test_size"] == 12
+    assert rezultat["loss_curve"]
+    assert isinstance(load(cale_model).steps[-1][1].regressor_, MLPRegressor)

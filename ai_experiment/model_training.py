@@ -10,7 +10,7 @@ TARGET_COLUMN = "target_active_cells_next"
 
 
 def train_model(dataset_path=DEFAULT_DATASET, model_path=None, test_size=0.2):
-    """Antrenează un RandomForest și evaluează-l; întoarce status explicativ fără date suficiente."""
+    """Antrenează o rețea neuronală să estimeze numărul de celule active la pasul următor."""
     path = Path(dataset_path)
     if not path.exists():
         return {"trained": False, "message": f"Datasetul nu există: {path}"}
@@ -20,9 +20,12 @@ def train_model(dataset_path=DEFAULT_DATASET, model_path=None, test_size=0.2):
         return {"trained": False, "message": f"Sunt necesare cel puțin 5 tranziții; găsite: {len(rows)}."}
     try:
         import numpy as np
-        from sklearn.ensemble import RandomForestRegressor
+        from sklearn.compose import TransformedTargetRegressor
         from sklearn.metrics import mean_absolute_error, mean_squared_error
         from sklearn.model_selection import GroupShuffleSplit, train_test_split
+        from sklearn.neural_network import MLPRegressor
+        from sklearn.pipeline import make_pipeline
+        from sklearn.preprocessing import StandardScaler
         import joblib
     except ImportError as error:
         return {"trained": False, "message": f"Lipsește o dependență ML: {error}"}
@@ -37,13 +40,25 @@ def train_model(dataset_path=DEFAULT_DATASET, model_path=None, test_size=0.2):
         train, test = train_test_split(np.arange(len(rows)), test_size=test_size, random_state=42)
     if len(train) < 2 or len(test) < 1:
         return {"trained": False, "message": "Nu sunt suficiente simulări pentru separarea antrenare/test."}
-    model = RandomForestRegressor(n_estimators=100, random_state=42)
+    regressor = TransformedTargetRegressor(
+        regressor=MLPRegressor(hidden_layer_sizes=(32, 16), max_iter=600, random_state=42),
+        transformer=StandardScaler(),
+    )
+    model = make_pipeline(StandardScaler(), regressor)
     model.fit(x[train], y[train])
     predictions = model.predict(x[test])
-    result = {"trained": True, "rows": len(rows),
-              "mae": float(mean_absolute_error(y[test], predictions)),
-              "rmse": float(math.sqrt(mean_squared_error(y[test], predictions))),
-              "train_size": len(train), "test_size": len(test)}
+    result = {
+        "trained": True,
+        "rows": len(rows),
+        "mae": float(mean_absolute_error(y[test], predictions)),
+        "rmse": float(math.sqrt(mean_squared_error(y[test], predictions))),
+        "train_size": len(train),
+        "test_size": len(test),
+        "model_type": "MLP",
+        "y_true": y[test].tolist(),
+        "y_pred": predictions.tolist(),
+        "loss_curve": regressor.regressor_.loss_curve_,
+    }
     if model_path is not None:
         destination = Path(model_path)
         destination.parent.mkdir(parents=True, exist_ok=True)

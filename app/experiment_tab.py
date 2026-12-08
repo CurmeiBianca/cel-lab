@@ -5,7 +5,7 @@ import numpy as np
 from analysis.queries import simulate_history
 from data.dataset import build_dataset, save_dataset
 from ai_experiment.model_training import DEFAULT_DATASET, train_model
-
+from nlp.parser import valideaza_dataset
 
 REGULI = {"Game of Life": "game_of_life", "Brian's Brain": "brians_brain", "Rule 30": "rule_30"}
 MODEL_PATH = DEFAULT_DATASET.parent / "model.joblib"
@@ -88,8 +88,12 @@ def render_experiment_section():
     st.markdown("**Pasul 2 – Antrenează modelul**")
     if st.button("🧠 Antrenează și evaluează", use_container_width=True,
                  disabled=df is None or not len(df)):
-        with st.spinner("Antrenez modelul..."):
-            st.session_state.exp_rezultat = train_model(DEFAULT_DATASET, model_path=MODEL_PATH)
+        try:
+            valideaza_dataset(DEFAULT_DATASET)
+            with st.spinner("Antrenez modelul..."):
+                st.session_state.exp_rezultat = train_model(DEFAULT_DATASET, model_path=MODEL_PATH)
+        except (FileNotFoundError, ValueError) as eroare:
+            st.error(f"Dataset invalid: {eroare}")
 
     rez = st.session_state.get("exp_rezultat")
     if rez is not None:

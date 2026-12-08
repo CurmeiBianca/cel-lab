@@ -249,7 +249,44 @@ def deseneaza(nume, imagine):
 # 7. INTERFAȚA
 # ======================================================================
 st.set_page_config(page_title="CelLab", layout="wide")
-st.title("CelLab – simulator de automate celulare")
+
+# Header personalizat al aplicatiei
+st.title("🧬 CelLab")
+
+# Subtitlu si descriere
+st.markdown(
+    """
+    <div style="margin-top:-12px; margin-bottom:20px;">
+        <span style="color:#56D9F5; font-size:18px;">
+            Cellular Automata Laboratory
+        </span>
+        <br>
+        <span style="color:#B8C2CC;">
+            Platformă pentru simularea, analiza și experimentarea
+automatelor celulare.
+        </span>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+# Linie decorativa de separare
+st.markdown(
+    """
+    <hr style="
+        border: none;
+        height: 2px;
+        background: linear-gradient(
+            90deg,
+            #56D9F5,
+            rgba(86,217,245,0)
+        );
+        margin-top: 10px;
+        margin-bottom: 25px;
+    ">
+    """,
+    unsafe_allow_html=True
+)
 
 # ---------- Bara laterală: parametri ----------
 with st.sidebar:
@@ -296,6 +333,11 @@ s = st.session_state
 
 # ---------- Controale de simulare ----------
 st.subheader("3. Simulare")
+
+# Controale simulare
+st.caption(
+    "Rulează simularea pas cu pas, pe N generații sau direct la o generație țintă."
+)
 
 c1, c2 = st.columns(2)
 

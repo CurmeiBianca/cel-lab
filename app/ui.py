@@ -42,8 +42,9 @@ from data.storage import save_simulation, load_simulation  # stocarea JSON
 # ======================================================================
 AUTOMATE = {
     "Game of Life": {
+        # Paleta vizuala Game of Life
         "stari": ["Moartă", "Vie"],
-        "culori": ["#ffffff", "#1f2937"],
+        "culori": ["#0F172A", "#56D9F5"],
         "dim": 2,  # grilă 2D
     },
     "Brian's Brain": {
@@ -237,9 +238,17 @@ def muta_sliderul():
 # ======================================================================
 def deseneaza(nume, imagine):
     culori = AUTOMATE[nume]["culori"]
+    
     fig, ax = plt.subplots(figsize=(6, 6))
-    ax.imshow(imagine, cmap=ListedColormap(culori), vmin=0, vmax=len(culori) - 1,
-              interpolation="nearest")
+
+    ax.imshow(
+        imagine, 
+        cmap=ListedColormap(culori), 
+        vmin=0, 
+        vmax=len(culori) - 1,
+        interpolation="nearest"
+    )
+
     ax.set_xticks([])
     ax.set_yticks([])
     return fig
@@ -249,6 +258,47 @@ def deseneaza(nume, imagine):
 # 7. INTERFAȚA
 # ======================================================================
 st.set_page_config(page_title="CelLab", layout="wide")
+
+# Tema vizuala CelLab
+st.markdown(
+    """
+    <style>
+
+    .stApp {
+        background: linear-gradient(
+            180deg,
+            #07111f 0%,
+            #08172d 100%
+        );
+    }
+
+    [data-testid="stSidebar"] {
+        background-color: #1b2235;
+    }
+
+    /* Butoane principale */
+    .stButton > button {
+        border-radius: 10px;
+        border: 1px solid rgba(86,217,245,0.25);
+    }
+
+    /* Hover butoane */
+    .stButton > button:hover {
+        border-color: #56D9F5;
+        box-shadow: 0 0 10px rgba(86,217,245,0.3);
+    }
+
+    /* Campuri de input */
+    .stNumberInput input,
+    .stTextInput input,
+    .stSelectbox div[data-baseweb="select"] {
+        border-radius: 10px;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 # Header personalizat al aplicatiei
 st.title("🧬 CelLab")
@@ -290,13 +340,13 @@ st.markdown(
 
 # ---------- Bara laterală: parametri ----------
 with st.sidebar:
-    st.header("1. Automat")
+    st.header("⚙️ Automat")
     nume = st.selectbox("Alege automatul", list(AUTOMATE.keys()), key="nume_automat")
 
     st.text_area("Descriere în limbaj natural",
                  placeholder="Disponibil la Livrabilul 4 (L13)", disabled=True)
 
-    st.header("2. Parametri")
+    st.header("🛠️ Parametri")
     if AUTOMATE[nume]["dim"] == 2:
         randuri = st.number_input("Rânduri", 10, 200, 30)
     else:
@@ -332,7 +382,7 @@ if "istoric" not in st.session_state or st.session_state.automat != nume:
 s = st.session_state
 
 # ---------- Controale de simulare ----------
-st.subheader("3. Simulare")
+st.subheader("⚡ Simulare")
 
 # Controale simulare
 st.caption(
@@ -392,8 +442,8 @@ with st.form("formular_generatie_tinta"):
     if trimis:
         mergi_la_generatia_tinta()
 
-# ---------- Afișare ----------
-col_grila, col_info = st.columns([3, 1])
+# Layout principal simulare
+col_grila, col_info = st.columns([4, 1])
 
 with col_info:
     if len(s.istoric) > 1:
@@ -402,12 +452,17 @@ with col_info:
         st.slider("Derulează generațiile", 0, len(s.istoric) - 1,
                   key="slider_gen", on_change=muta_sliderul)
     generatie_afisata = s.gen_start + s.vizualizat
+
+    # Panou stare simulare
+    st.markdown("### 📊 Stare simulare")
+
+    # Informații simulare
     st.metric("Generația afișată", generatie_afisata)
     st.metric("Generații în memorie", len(s.istoric))
-    st.metric("Prima generație din istoric", s.gen_start)
+    st.metric("Prima generație", s.gen_start)
 
     stare = s.istoric[s.vizualizat]
-    st.write("**Celule pe tip:**")
+    st.markdown("### 🧬 Celule pe tip")
     for i, eticheta in enumerate(AUTOMATE[s.automat]["stari"]):
         st.write(f"{eticheta}: {int((stare == i).sum())}")
 
@@ -460,7 +515,11 @@ if AUTOMATE[s.automat]["dim"] == 2 and stare.shape[0] <= 40 and stare.shape[1] <
             st.rerun()
 
 # ---------- Salvare / încărcare ----------
-st.subheader("4. Salvare și încărcare")
+
+# Separator sectiune
+st.divider()
+
+st.subheader("💾 Salvare și încărcare")
 if "mesaj_incarcare" in st.session_state:
     st.info(st.session_state.mesaj_incarcare)
 if not s.pastreaza:
@@ -484,4 +543,8 @@ with ci:
 
         # ---------- Experiment AI (Livrabilul 3) ----------
 from app.experiment_tab import render_experiment_section
+
+# Separator sectiune
+st.divider()
+
 render_experiment_section()
